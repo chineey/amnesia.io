@@ -13,10 +13,18 @@ export function ChatPanel({
   className,
 }) {
   const endRef = useRef(null);
+  const textareaRef = useRef(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isStreaming]);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [inputText]);
 
   const send = () => {
     const trimmed = inputText.trim();
@@ -84,12 +92,16 @@ export function ChatPanel({
       <div className="p-4">
         <div className="flex items-end gap-2 rounded-2xl border bg-card p-2 shadow-soft focus-within:border-accent">
           <textarea
+            ref={textareaRef}
             autoFocus
             rows={1}
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key !== 'Enter') return;
+              const isMobile =
+                window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+              if (!isMobile && !e.shiftKey) {
                 e.preventDefault();
                 send();
               }
