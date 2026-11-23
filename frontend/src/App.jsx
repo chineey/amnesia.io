@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Database } from 'lucide-react';
 import { Toaster } from '@/components/ui/sonner';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { AuthGate } from '@/components/auth/AuthGate';
@@ -132,12 +133,13 @@ function AuthenticatedApp({ authUser, onLogout, theme, onThemeChange }) {
             key={v}
             type="button"
             onClick={() => setMobileView(v)}
-            className={`flex-1 rounded-md py-1.5 text-sm font-medium ${
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-sm font-medium ${
               mobileView === v
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground'
             }`}
           >
+            {v === 'inspect' && <Database className="size-3.5" />}
             {v === 'play' ? 'Playground' : 'Inspector'}
           </button>
         ))}
