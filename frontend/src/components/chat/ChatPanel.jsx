@@ -1,6 +1,43 @@
 import { useEffect, useRef } from 'react';
-import { ArrowUp, Bookmark } from 'lucide-react';
+import { ArrowUp, Bookmark, Database, Plug, Power } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+function WelcomeMessage() {
+  return (
+    <div className="max-w-[85%] rounded-2xl rounded-tl-md border bg-card px-4 py-3 text-sm leading-relaxed shadow-soft">
+      <p>
+        Hey! I&apos;m <span className="font-semibold">Amnesia</span> — chat with me about yourself,
+        your work, or how you like to write, and I&apos;ll remember it across sessions.
+      </p>
+      <ul className="mt-2.5 space-y-1.5 text-xs text-muted-foreground">
+        <li className="flex flex-wrap items-center gap-1.5">
+          <span>• Check the</span>
+          <span className="font-medium text-foreground">Memory Inspector</span>
+          <span>anytime to see what I&apos;ve stored</span>
+          <span className="inline-flex items-center gap-1 rounded-md border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-foreground">
+            <Database className="size-3" /> Inspector
+          </span>
+        </li>
+        <li className="flex flex-wrap items-center gap-1.5">
+          <span>• Hit</span>
+          <span className="font-medium text-foreground">End Session</span>
+          <span>when you&apos;re done to save key facts to your Core Profile</span>
+          <span className="inline-flex items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 font-mono text-[10px] text-accent-foreground">
+            <Power className="size-3" /> End Session
+          </span>
+        </li>
+        <li className="flex flex-wrap items-center gap-1.5">
+          <span>• Use</span>
+          <span className="font-medium text-foreground">Connect GenPost</span>
+          <span>in the header to link your API key</span>
+          <span className="inline-flex items-center gap-1 rounded-md border bg-card px-1.5 py-0.5 font-mono text-[10px] text-foreground">
+            <Plug className="size-3" /> Connect GenPost
+          </span>
+        </li>
+      </ul>
+    </div>
+  );
+}
 
 export function ChatPanel({
   messages,
@@ -43,15 +80,7 @@ export function ChatPanel({
       </div>
 
       <div className="flex-1 space-y-5 overflow-y-auto px-5 py-6">
-        {messages.length === 0 && (
-          <div className="flex h-full flex-col items-center justify-center text-center">
-            <p className="text-sm font-medium text-foreground">Start a conversation</p>
-            <p className="mt-1 max-w-xs text-xs text-muted-foreground">
-              Tell Amnesia about yourself, your preferences, or projects — watch the Memory
-              Inspector update in real time.
-            </p>
-          </div>
-        )}
+        <WelcomeMessage />
 
         {messages.map((m, idx) => {
           const isLastAssistant = m.role === 'assistant' && idx === messages.length - 1;
