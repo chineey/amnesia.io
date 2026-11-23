@@ -6,32 +6,38 @@ function WelcomeMessage() {
   return (
     <div className="max-w-[85%] rounded-2xl rounded-tl-md border bg-card px-4 py-3 text-sm leading-relaxed shadow-soft">
       <p>
-        Hey! I&apos;m <span className="font-semibold">Amnesia</span> — chat with me about yourself,
-        your work, or how you like to write, and I&apos;ll remember it across sessions.
+        Hey! I&apos;m <span className="font-semibold">Amnesia</span>. Chat with me about yourself,
+        your work or how you like to write, and I&apos;ll remember it across sessions.
       </p>
-      <ul className="mt-2.5 space-y-1.5 text-xs text-muted-foreground">
-        <li className="flex flex-wrap items-center gap-1.5">
-          <span>• Check the</span>
-          <span className="font-medium text-foreground">Memory Inspector</span>
-          <span>anytime to see what I&apos;ve stored</span>
-          <span className="inline-flex items-center gap-1 rounded-md border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-foreground">
-            <Database className="size-3" /> Inspector
+      <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-muted-foreground">
+        <li>
+          • Check the <span className="font-medium text-foreground">Memory Inspector</span> anytime
+          to see what I&apos;ve stored{' '}
+          <span
+            aria-label="Inspector"
+            className="inline-flex size-5 items-center justify-center rounded-md border bg-secondary align-middle text-foreground"
+          >
+            <Database className="size-3" />
           </span>
         </li>
-        <li className="flex flex-wrap items-center gap-1.5">
-          <span>• Hit</span>
-          <span className="font-medium text-foreground">End Session</span>
-          <span>when you&apos;re done to save key facts to your Core Profile</span>
-          <span className="inline-flex items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 font-mono text-[10px] text-accent-foreground">
-            <Power className="size-3" /> End Session
+        <li>
+          • Hit <span className="font-medium text-foreground">End Session</span> when you&apos;re
+          done to save key facts to your Core Profile{' '}
+          <span
+            aria-label="End Session"
+            className="inline-flex size-5 items-center justify-center rounded-md bg-accent align-middle text-accent-foreground"
+          >
+            <Power className="size-3" />
           </span>
         </li>
-        <li className="flex flex-wrap items-center gap-1.5">
-          <span>• Use</span>
-          <span className="font-medium text-foreground">Connect GenPost</span>
-          <span>in the header to link your API key</span>
-          <span className="inline-flex items-center gap-1 rounded-md border bg-card px-1.5 py-0.5 font-mono text-[10px] text-foreground">
-            <Plug className="size-3" /> Connect GenPost
+        <li>
+          • Use <span className="font-medium text-foreground">Connect GenPost</span> in the header
+          to link your API key{' '}
+          <span
+            aria-label="Connect GenPost"
+            className="inline-flex size-5 items-center justify-center rounded-md border bg-card align-middle text-foreground"
+          >
+            <Plug className="size-3" />
           </span>
         </li>
       </ul>
