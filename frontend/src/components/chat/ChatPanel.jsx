@@ -1,10 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Cpu, MessageSquare, RefreshCw, Send, Sparkles } from 'lucide-react';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { MessageBubble } from './MessageBubble';
+import { ArrowUp, Bookmark } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function ChatPanel({
@@ -13,82 +8,106 @@ export function ChatPanel({
   inputText,
   setInputText,
   onSend,
-  sessionId,
+  retrievedEpisodes = [],
+  onHighlight,
   className,
 }) {
-  const bottomRef = useRef(null);
+  const endRef = useRef(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isStreaming]);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    onSend(inputText);
+  const send = () => {
+    const trimmed = inputText.trim();
+    if (!trimmed || isStreaming) return;
+    onSend(trimmed);
     setInputText('');
   };
 
   return (
-    <Card className={cn('glass flex h-full flex-col gap-0 overflow-hidden py-0', className)}>
-      <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-4">
-        <div className="flex items-center gap-2.5">
-          <MessageSquare className="size-4.5 text-primary" />
-          <h3 className="font-heading text-sm font-semibold">Active Turn Stream</h3>
-          <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-            {sessionId.slice(0, 8)}…
-          </span>
-        </div>
-        <div className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex">
-          <Sparkles className="size-3.5 text-cyan-400" />
-          <span>Context updates session-by-session</span>
-        </div>
+    <section className={cn('flex h-full min-h-0 flex-col', className)}>
+      <div className="flex items-center justify-between border-b px-5 py-3">
+        <h2 className="text-sm font-semibold">Playground</h2>
+        <span className="font-mono text-xs text-muted-foreground">
+          {isStreaming ? 'streaming · live' : 'memory · on'}
+        </span>
       </div>
 
-      <ScrollArea className="min-h-0 flex-1">
-        <div className="flex flex-col gap-5 p-5">
-          {messages.length === 0 ? (
-            <div className="flex h-[50vh] flex-col items-center justify-center text-center text-muted-foreground">
-              <Cpu className="mb-4 size-11 opacity-40" />
-              <h4 className="font-heading text-base font-medium text-foreground">
-                Start a conversation with amnesia.io
-              </h4>
-              <p className="mt-2 max-w-[360px] text-sm">
-                Introduce yourself, declare some preferences, and tell amnesia.io about your
-                current projects. Then click <b className="text-foreground">End Session</b> to
-                watch it build your Core Profile!
-              </p>
-            </div>
-          ) : (
-            messages.map((msg, idx) => (
-              <MessageBubble
-                key={idx}
-                role={msg.role}
-                content={msg.content}
-                isTyping={isStreaming && idx === messages.length - 1}
-              />
-            ))
-          )}
-          <div ref={bottomRef} />
-        </div>
-      </ScrollArea>
+      <div className="flex-1 space-y-5 overflow-y-auto px-5 py-6">
+        {messages.length === 0 && (
+          <div className="flex h-full flex-col items-center justify-center text-center">
+            <p className="text-sm font-medium text-foreground">Start a conversation</p>
+            <p className="mt-1 max-w-xs text-xs text-muted-foreground">
+              Tell Amnesia about yourself, your preferences, or projects — watch the Memory
+              Inspector update in real time.
+            </p>
+          </div>
+        )}
 
-      <form onSubmit={handleSubmit} className="flex shrink-0 gap-3 border-t border-border bg-black/15 p-4">
-        <Input
-          value={inputText}
-          onChange={(e) => setInputText(e.target.value)}
-          placeholder="Tell amnesia.io your preferences or build profile…"
-          disabled={isStreaming}
-          className="h-11 rounded-xl px-4"
-        />
-        <Button
-          type="submit"
-          disabled={isStreaming || !inputText.trim()}
-          className="h-11 gap-1.5 rounded-xl bg-gradient-to-br from-indigo-500 to-primary px-5"
-        >
-          {isStreaming ? <RefreshCw className="size-4 animate-spin" /> : <Send className="size-4" />}
-          <span>Send</span>
-        </Button>
-      </form>
-    </Card>
+        {messages.map((m, idx) => {
+          const isLastAssistant = m.role === 'assistant' && idx === messages.length - 1;
+          const showRecalled = isLastAssistant && !isStreaming && retrievedEpisodes.length > 0;
+
+          if (m.role === 'user') {
+            return (
+              <div key={idx} className="flex justify-end">
+                <p className="max-w-[80%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm text-primary-foreground whitespace-pre-wrap">
+                  {m.content}
+                </p>
+              </div>
+            );
+          }
+
+          return (
+            <div key={idx} className="max-w-[85%]">
+              <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                {m.content || (isLastAssistant && isStreaming ? '…' : '')}
+              </p>
+              {showRecalled && (
+                <button
+                  type="button"
+                  onMouseEnter={() => onHighlight?.(retrievedEpisodes)}
+                  onMouseLeave={() => onHighlight?.([])}
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 font-mono text-[11px] text-accent transition hover:brightness-95"
+                >
+                  <Bookmark className="size-3" /> recalled {retrievedEpisodes.length}{' '}
+                  {retrievedEpisodes.length === 1 ? 'memory' : 'memories'}
+                </button>
+              )}
+            </div>
+          );
+        })}
+        <div ref={endRef} />
+      </div>
+
+      <div className="p-4">
+        <div className="flex items-end gap-2 rounded-2xl border bg-card p-2 shadow-soft focus-within:border-accent">
+          <textarea
+            autoFocus
+            rows={1}
+            value={inputText}
+            onChange={(e) => setInputText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                send();
+              }
+            }}
+            placeholder="Ask something, or tell me what to remember…"
+            className="max-h-40 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none"
+          />
+          <button
+            type="button"
+            onClick={send}
+            aria-label="Send"
+            disabled={!inputText.trim() || isStreaming}
+            className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground shadow-loud transition hover:brightness-105 disabled:opacity-40"
+          >
+            <ArrowUp className="size-4" />
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }

@@ -1,9 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Database, MessageSquare } from 'lucide-react';
-import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { TooltipProvider } from '@/components/ui/tooltip';
+import { useState, useEffect } from 'react';
 import { Toaster } from '@/components/ui/sonner';
-import { Button } from '@/components/ui/button';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { AuthGate } from '@/components/auth/AuthGate';
 import { ChatPanel } from '@/components/chat/ChatPanel';
@@ -14,13 +10,20 @@ import { useMemoryInspector } from '@/hooks/useMemoryInspector';
 import { useEvalRun } from '@/hooks/useEvalRun';
 import { endSession as endSessionApi, purgeMemories as purgeMemoriesApi } from '@/lib/api';
 import { getToken, clearToken, getMe } from '@/lib/auth';
-import { generateUUID, cn } from '@/lib/utils';
+import { generateUUID } from '@/lib/utils';
 
 const SESSION_TEARDOWN_DELAY_MS = 3500;
+const THEME_KEY = 'amnesia_theme';
 
 export default function App() {
   // 'checking' | 'anonymous' | user object
   const [authUser, setAuthUser] = useState('checking');
+  const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || 'mono');
+
+  const handleThemeChange = (nextTheme) => {
+    setTheme(nextTheme);
+    localStorage.setItem(THEME_KEY, nextTheme);
+  };
 
   useEffect(() => {
     if (!getToken()) {
@@ -41,27 +44,48 @@ export default function App() {
   };
 
   if (authUser === 'checking') {
-    return <div className="flex h-screen items-center justify-center text-sm text-muted-foreground">Loading…</div>;
+    return (
+      <div
+        data-theme={theme}
+        className="flex h-screen items-center justify-center bg-background text-sm text-muted-foreground"
+      >
+        Loading…
+      </div>
+    );
   }
 
   if (authUser === 'anonymous') {
     return (
       <>
-        <AuthGate onAuthenticated={() => { getMe().then(setAuthUser).catch(() => setAuthUser('anonymous')); }} />
+        <AuthGate
+          theme={theme}
+          onThemeChange={handleThemeChange}
+          onAuthenticated={() => {
+            getMe().then(setAuthUser).catch(() => setAuthUser('anonymous'));
+          }}
+        />
         <Toaster />
       </>
     );
   }
 
-  return <AuthenticatedApp authUser={authUser} onLogout={handleLogout} />;
+  return (
+    <AuthenticatedApp
+      authUser={authUser}
+      onLogout={handleLogout}
+      theme={theme}
+      onThemeChange={handleThemeChange}
+    />
+  );
 }
 
-function AuthenticatedApp({ authUser, onLogout }) {
+function AuthenticatedApp({ authUser, onLogout, theme, onThemeChange }) {
   const [sessionId, setSessionId] = useState(() => generateUUID());
   const [sessionCount, setSessionCount] = useState(1);
-  const [activePanel, setActivePanel] = useState('chat');
-  const [mobilePane, setMobilePane] = useState('chat'); // 'chat' | 'inspector'
+  const [tab, setTab] = useState('chat');
+  const [mobileView, setMobileView] = useState('play'); // 'play' | 'inspect'
   const [inputText, setInputText] = useState('');
+  const [highlighted, setHighlighted] = useState([]);
 
   const inspector = useMemoryInspector(sessionId);
   const chat = useChat({
@@ -88,72 +112,73 @@ function AuthenticatedApp({ authUser, onLogout }) {
   };
 
   return (
-    <TooltipProvider>
-      <Tabs
-        value={activePanel}
-        onValueChange={setActivePanel}
-        className="h-screen gap-4 overflow-hidden p-3 sm:p-4"
-      >
-        <AppHeader
-          authUser={authUser}
-          sessionCount={sessionCount}
-          onEndSession={handleEndSession}
-          onPurgeMemories={handlePurgeMemories}
-          onLogout={onLogout}
-        />
+    <div data-theme={theme} className="flex h-screen flex-col bg-background text-foreground">
+      <AppHeader
+        authUser={authUser}
+        tab={tab}
+        setTab={setTab}
+        sessionCount={sessionCount}
+        onEndSession={handleEndSession}
+        onPurgeMemories={handlePurgeMemories}
+        onLogout={onLogout}
+        theme={theme}
+        onThemeChange={onThemeChange}
+      />
 
-        <main className="min-h-0 flex-1">
-          <TabsContent value="chat" className="flex h-full flex-col gap-3">
-            <div className="flex gap-2 md:hidden">
-              <Button
-                variant={mobilePane === 'chat' ? 'secondary' : 'ghost'}
-                size="sm"
-                className="flex-1 gap-1.5"
-                onClick={() => setMobilePane('chat')}
+      {tab === 'chat' ? (
+        <>
+          <div className="flex gap-1 border-b p-2 md:hidden">
+            {['play', 'inspect'].map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setMobileView(v)}
+                className={`flex-1 rounded-md py-1.5 text-sm font-medium ${
+                  mobileView === v
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground'
+                }`}
               >
-                <MessageSquare className="size-3.5" /> Playground
-              </Button>
-              <Button
-                variant={mobilePane === 'inspector' ? 'secondary' : 'ghost'}
-                size="sm"
-                className="flex-1 gap-1.5"
-                onClick={() => setMobilePane('inspector')}
-              >
-                <Database className="size-3.5" /> Inspector
-              </Button>
-            </div>
+                {v === 'play' ? 'Playground' : 'Inspector'}
+              </button>
+            ))}
+          </div>
 
-            <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-[60%_40%]">
+          <main className="grid min-h-0 flex-1 md:grid-cols-[3fr_2fr]">
+            <div className={`min-h-0 md:border-r ${mobileView === 'play' ? 'block' : 'hidden'} md:block`}>
               <ChatPanel
-                className={cn(mobilePane !== 'chat' && 'hidden md:flex')}
                 messages={chat.messages}
                 isStreaming={chat.isStreaming}
                 inputText={inputText}
                 setInputText={setInputText}
                 onSend={chat.sendMessage}
-                sessionId={sessionId}
+                retrievedEpisodes={chat.retrievedEpisodes}
+                onHighlight={setHighlighted}
               />
+            </div>
+            <div className={`min-h-0 ${mobileView === 'inspect' ? 'block' : 'hidden'} md:block`}>
               <MemoryInspector
-                className={cn(mobilePane !== 'inspector' && 'hidden md:flex')}
                 coreProfile={inspector.coreProfile}
                 retrievedEpisodes={chat.retrievedEpisodes}
                 tokenStats={chat.tokenStats}
                 allEpisodicMemories={inspector.allEpisodicMemories}
+                highlighted={highlighted}
               />
             </div>
-          </TabsContent>
-
-          <TabsContent value="eval" className="h-full">
-            <EvalPanel
-              logs={evalRun.logs}
-              running={evalRun.running}
-              progress={evalRun.progress}
-              onRun={evalRun.run}
-            />
-          </TabsContent>
+          </main>
+        </>
+      ) : (
+        <main className="flex-1 overflow-y-auto">
+          <EvalPanel
+            logs={evalRun.logs}
+            running={evalRun.running}
+            progress={evalRun.progress}
+            onRun={evalRun.run}
+          />
         </main>
-      </Tabs>
+      )}
+
       <Toaster />
-    </TooltipProvider>
+    </div>
   );
 }
