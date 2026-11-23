@@ -1,3 +1,5 @@
+# NOTE: This evaluation harness is kept in the codebase for backend/API and CLI
+# verification (`POST /api/eval/run` and `run_eval.py`); it has no UI built.
 import asyncio
 import json
 import logging

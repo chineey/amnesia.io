@@ -67,12 +67,3 @@ export async function streamChat({ sessionId, message }, onEvent) {
   if (!response.ok) throw new Error(`Chat API error: ${response.statusText}`);
   await parseSSEStream(response, onEvent);
 }
-
-export async function streamEvalRun(onEvent) {
-  const response = await fetch('/api/eval/run', {
-    method: 'POST',
-    headers: { ...authHeaders() },
-  });
-  if (!response.ok) throw new Error('Failed to run simulation');
-  await parseSSEStream(response, onEvent);
-}

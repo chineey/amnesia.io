@@ -1,29 +1,25 @@
-import { BookOpen, Flame, Palette, Square, Zap } from 'lucide-react';
+import { BookOpen, Palette, Square } from 'lucide-react';
 
 const designs = [
-  { id: 'ember', label: 'Ember', icon: Flame },
-  { id: 'pulse', label: 'Pulse', icon: Zap },
-  { id: 'folio', label: 'Folio', icon: BookOpen },
   { id: 'mono', label: 'Mono', icon: Square },
+  { id: 'folio', label: 'Folio', icon: BookOpen },
 ];
 
 const nextDesign = {
-  ember: 'pulse',
-  pulse: 'folio',
+  mono: 'folio',
   folio: 'mono',
-  mono: 'ember',
 };
 
 const designLabels = {
-  ember: 'Ember',
-  pulse: 'Pulse',
-  folio: 'Folio',
   mono: 'Mono',
+  folio: 'Folio',
 };
 
 export function DesignSwitcher({ theme, onChange, compact = false }) {
+  const current = designs.some((d) => d.id === theme) ? theme : 'mono';
+
   if (compact) {
-    const next = nextDesign[theme] || 'ember';
+    const next = nextDesign[current];
     return (
       <button
         type="button"
@@ -33,7 +29,7 @@ export function DesignSwitcher({ theme, onChange, compact = false }) {
         className="flex items-center gap-2 rounded-lg border bg-card px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:border-accent hover:text-foreground"
       >
         <Palette className="size-4" />
-        <span className="hidden sm:inline">{designLabels[theme] || 'Mono'}</span>
+        <span className="hidden sm:inline">{designLabels[current]}</span>
       </button>
     );
   }
@@ -46,7 +42,7 @@ export function DesignSwitcher({ theme, onChange, compact = false }) {
     >
       {designs.map((design) => {
         const Icon = design.icon;
-        const active = theme === design.id;
+        const active = current === design.id;
         return (
           <button
             key={design.id}

@@ -100,7 +100,7 @@ export function AuthGate({ onAuthenticated, theme, onThemeChange }) {
 
   if (revealedApiKey) {
     return (
-      <div data-theme={theme} className="grid-paper relative flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
+      <div data-theme={theme} className="grid-paper relative flex h-dvh items-center justify-center overflow-y-auto bg-background p-4 text-foreground">
         <div className="absolute right-4 top-4 z-10 lg:right-6 lg:top-6">
           <DesignSwitcher theme={theme} onChange={onThemeChange} />
         </div>
@@ -116,7 +116,7 @@ export function AuthGate({ onAuthenticated, theme, onThemeChange }) {
   }
 
   return (
-    <div data-theme={theme} className="relative grid min-h-screen bg-background text-foreground lg:grid-cols-2">
+    <div data-theme={theme} className="relative grid h-dvh overflow-y-auto bg-background text-foreground lg:grid-cols-2 lg:overflow-hidden">
       <div className="absolute right-4 top-4 z-10 lg:right-6 lg:top-6">
         <DesignSwitcher theme={theme} onChange={onThemeChange} />
       </div>
@@ -137,10 +137,10 @@ export function AuthGate({ onAuthenticated, theme, onThemeChange }) {
         <p className="font-mono text-xs text-primary-foreground/40">v0.4 · three-tier memory engine</p>
       </div>
 
-      <div className="grid-paper flex items-center justify-center p-6 pt-24 lg:pt-6">
+      <div className="grid-paper flex items-center justify-center p-4 pt-16 sm:p-6 lg:pt-6">
         <form
           onSubmit={handleSubmit}
-          className="w-full max-w-sm rounded-2xl border bg-card p-8 shadow-soft"
+          className="w-full max-w-sm rounded-2xl border bg-card p-6 shadow-soft sm:p-8"
         >
           <div className="mb-6 flex items-center gap-2 font-semibold lg:hidden">
             <Logo /> Amnesia

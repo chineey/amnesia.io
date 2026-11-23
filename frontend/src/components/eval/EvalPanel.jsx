@@ -42,21 +42,18 @@ export function EvalPanel({ logs = [], running, progress = 0, onRun }) {
         ].map(([label, value], i) => (
           <div
             key={label}
-            className={`rounded-xl border p-5 shadow-soft ${
-              i === 0 ? 'bg-primary text-primary-foreground' : 'bg-card'
-            }`}
+            className={`rounded-xl border p-5 shadow-soft ${i === 0 ? 'bg-primary text-primary-foreground' : 'bg-card'
+              }`}
           >
             <p
-              className={`text-xs font-medium ${
-                i === 0 ? 'text-primary-foreground/60' : 'text-muted-foreground'
-              }`}
+              className={`text-xs font-medium ${i === 0 ? 'text-primary-foreground/60' : 'text-muted-foreground'
+                }`}
             >
               {label}
             </p>
             <p
-              className={`mt-2 text-3xl font-semibold tracking-tight ${
-                i === 0 ? 'text-accent' : ''
-              }`}
+              className={`mt-2 text-3xl font-semibold tracking-tight ${i === 0 ? 'text-accent' : ''
+                }`}
             >
               {value}
             </p>

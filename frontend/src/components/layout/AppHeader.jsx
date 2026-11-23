@@ -145,8 +145,6 @@ function ConnectGenPostModal({ open, onClose, apiKeyPrefix }) {
 
 export function AppHeader({
   authUser,
-  tab,
-  setTab,
   sessionCount,
   onEndSession,
   onPurgeMemories,
@@ -189,28 +187,13 @@ export function AppHeader({
   const hasKey = Boolean(authUser?.api_key_prefix);
 
   return (
-    <header className="sticky top-0 z-20 border-b bg-background/80 backdrop-blur">
-      <div className="flex h-14 items-center gap-2 px-4 md:gap-4 md:px-6">
+    <header className="sticky top-0 z-20 shrink-0 border-b bg-background/80 backdrop-blur">
+      <div className="flex h-14 items-center gap-2 px-3 md:gap-4 md:px-6">
         <div className="flex items-center gap-2 font-semibold">
           <Logo /> <span className="hidden sm:inline">Amnesia</span>
         </div>
 
-        <nav className="flex rounded-lg bg-secondary p-1 text-sm">
-          {['chat', 'eval'].map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTab(t)}
-              className={`rounded-md px-3 py-1 font-medium transition ${
-                tab === t ? 'bg-card shadow-soft text-foreground' : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {t === 'chat' ? 'Chat' : 'Evaluation'}
-            </button>
-          ))}
-        </nav>
-
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <DesignSwitcher theme={theme} onChange={onThemeChange} compact />
 
           <button
