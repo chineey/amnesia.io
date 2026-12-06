@@ -1,99 +1,89 @@
-# amnesia.io — FAQ: Deployment & Memory Architecture
+# amnesia.io — FAQ: Usage, Deployment & Memory Architecture
 
-This document answers common questions regarding the deployment, scaling, user isolation, and token budget mechanisms of **amnesia.io**.
+This guide answers common questions about using **amnesia.io**, connecting it to **GenPost**, deploying it on free-tier hosting, and how its memory and RAG filters work.
 
 ---
 
-## 🚀 1. Deployment & Keep-Alive
+## 💻 1. Using the App & UI
+
+### How do I use the Chat Playground and Memory Inspector?
+1. **Sign up or log in** using your email and password (8+ characters).
+2. **Chat naturally** in the **Playground** about yourself, your work, or how you like to write.
+   - On **desktop**, press `Enter` to send (`Shift+Enter` for a new line).
+   - On **mobile**, `Enter` adds a new line so you can type multi-line messages easily, and the send button submits.
+3. **Watch the Memory Inspector** (on the right side on desktop, or via the **Inspector** tab on mobile) to search and filter your stored `fact`, `preference`, `event`, and `episode` memories, plus see your prompt's token budget.
+4. **Hover over `recalled N memories`** beneath an AI reply to highlight the exact memories used for that response.
+5. **Click End Session** (power icon in the header) when you're done to extract key facts, resolve contradictions, and save them into your Core Profile.
+
+### What themes are available?
+You can switch between two color themes using the palette button in the top-right corner:
+- **Mono**: Clean white and charcoal with a crisp red accent (default).
+- **Folio**: Warm parchment, oxblood, and cobalt with editorial serif headings.
+
+---
+
+## 🚀 2. Deployment & Keep-Alive
 
 ### How does the Render deployment work?
-By default, the project is configured for **Unified (Single-Service) Deployment**. 
-* **One Web Service**: Instead of managing a separate frontend static site and a backend python web service, the Python backend compiles the React frontend assets (`npm run build`) during the build step and hosts the compiled React site directly at the `/` root route.
-* **No CORS or Hardcoded Endpoints**: All API requests (`/api/*`) are served on the same domain and port, eliminating cross-origin (CORS) configurations and the need to hardcode external backend domains in the frontend code.
+The project is configured in [`render.yaml`](file:///c:/Users/HP/Documents/Projects/amnesia.io/render.yaml) for **Unified (Single-Service) Deployment**:
+- **One Web Service**: During the build step, Render builds the React frontend (`cd frontend && npm install && npm run build`) and installs the Python backend (`pip install -r backend/requirements.txt`). FastAPI then serves both `/api/*` and the compiled frontend at `/`.
+- **No CORS Hassles**: Because the frontend and backend share the same domain and port, there are no cross-origin headaches.
 
-### How do I bypass Render's credit card requirement?
-Render requires credit card details for Blueprint (`render.yaml`) deployments. To deploy for free without a card:
-1. Create a manual **Web Service** in the Render Dashboard.
-2. Select your repository.
-3. Configure the following parameters:
-   * **Language**: `Python`
-   * **Build Command**: `cd frontend && npm install && npm run build && cd .. && pip install -r backend/requirements.txt`
-   * **Start Command**: `python -m uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`
-   * **Instance Type**: `Free`
-4. Add your API keys and connection strings under **Advanced -> Environment Variables**.
+### How do I deploy on Render's Free tier?
+1. Create a manual **Web Service** in the Render Dashboard and connect your GitHub repository.
+2. Set:
+   - **Language**: `Python`
+   - **Build Command**: `cd frontend && npm install && npm run build && cd .. && pip install -r backend/requirements.txt`
+   - **Start Command**: `python -m uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`
+   - **Instance Type**: `Free`
+3. Add your environment variables (`GEMINI_API_KEY`, `GROQ_API_KEY`, `GROQ_MODEL=qwen/qwen3.8-27b`, `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`).
 
 ### How do I prevent the Render Free service from sleeping?
-Render's Free tier spins down (goes to sleep) after 15 minutes of inactivity. 
-To keep it warm and active, use a free cron service (such as [cron-job.org](https://cron-job.org/) or [UptimeRobot](https://uptimerobot.com/)) to send an HTTP GET request to your health check endpoint:
+Render's Free tier sleeps after 15 minutes of inactivity. Use a free cron pinger (like [cron-job.org](https://cron-job.org/) or [UptimeRobot](https://uptimerobot.com/)) to send a `GET` request every 10 minutes to:
 ```http
 https://your-app-name.onrender.com/api/health
 ```
-Schedule this to ping your service **every 10 minutes** to keep it active and avoid cold starts.
 
 ---
 
-## 🔒 2. User Isolation & Local Storage
+## 🔒 3. Privacy, User Isolation & GenPost Connection
 
-### If someone else visits my deployed link, will they see my memory?
-**No.** The application enforces secure authentication and strict tenant isolation:
-1. **User Accounts & Sign In**: Visitors must register or log in using their email and password.
-2. **JWT Session Token**: Upon logging in, the backend issues a JSON Web Token (JWT) cryptographically signed with a server-side secret key. The token is saved in the browser's local storage under `amnesia_token`.
-3. **Secure Verification**: When the frontend requests memories or profile data, it passes the JWT token in the `Authorization` header. The backend validates this token to extract the user's secure UUID, querying only database records matching that user.
-4. **Session Cache**: The active chat thread is isolated in Redis using a session ID unique to that browser tab and session.
+### If someone else visits my deployed link, will they see my memories?
+**No.** Every user must sign up or log in. The backend issues a signed JWT token (stored in your browser's `localStorage` under `amnesia_token`—under 300 bytes), and every database query is strictly filtered by your `user_id`. Active chat threads are also isolated in Redis by `session_id`.
 
-### Can my browser's local storage get full?
-**No.** Browser local storage supports up to 5MB–10MB of data. The React frontend only stores your `amnesia_token` JWT string, which uses **less than 300 bytes**. Storing actual episodic memories and core profile facts is handled entirely on the server's PostgreSQL database, not in your browser.
+### How do I connect GenPost (or another external app) to my memory?
+1. Click **Connect GenPost** (plug icon) in the header (or copy the key shown once when you sign up).
+2. Click **Generate new key** to get your `ak_...` API key.
+3. Paste that key into GenPost's **Settings → Connect Amnesia**.
 
-### How do I connect external applications (like GenPost) to my memory?
-Amnesia.io provides long-lived API keys for third-party integrations:
-1. In the application header, click **"Connect GenPost"** (or view your profile after signing up) to reveal your personal Amnesia API key (prefixed with `ak_`).
-2. Paste this API key into the target application's settings.
-3. The external app can then authenticate its calls to Amnesia endpoints (such as `GET /api/context` to retrieve profile facts, `POST /api/memory/ingest` to save memories, or `POST /api/profile/facts` to update core profile stats) by passing this key in its request headers.
-
-### Are integration API keys stored securely?
-**Yes.** The backend never stores API keys in plaintext. It stores only a SHA-256 hash (`api_key_hash`) of your key in the database. When an API call is made, the backend hashes the incoming key and compares it against the database hash. This means even if the database is compromised, your API keys cannot be recovered.
+### Are API keys stored safely?
+**Yes.** Amnesia never stores your raw API key—only its SHA-256 hash (`api_key_hash`) and the last 4 characters (`api_key_prefix`) for display.
 
 ---
 
-## 🧠 3. Token Budgets & Memory Limits
+## 🧠 4. Token Budgets, Vector Search & Noise Filtering
 
-### What is the "Token Cap Enforcement"?
-FastAPI applies an **800-token cap** on the prompt sent to the LLM. This keeps calls fast and cost-effective. Here is the breakdown:
+### Why is there an 800-token cap in chat?
+To keep responses fast and affordable, FastAPI packs each chat prompt within an **800-token** ceiling:
+- **Core Profile** is always included first.
+- **Working Memory (Redis)** reserves up to **150 tokens** of your current conversation.
+- **Episodic Memories** fill the remaining space in order of relevance until the cap is reached.
 
-| Budget Item | Token Size | Description |
-| :--- | :--- | :--- |
-| **Total Context Limit** | `800` | The total window budget (roughly 600 words). |
-| **Core Profile Injected** | Variable (e.g., `14`) | Structured facts and preferences (always included). |
-| **Redis History Tail** | Up to `150` | The active chat messages from the current session. |
-| **Semantic Episodic Injected** | Variable (e.g., `213`) | Relevant past snippets loaded from the database. |
-| **Remaining Budget** | Leftover space (e.g., `423`) | Space for your current message and the AI's response. |
+### How does Amnesia stop irrelevant memories (like favorite food) from leaking into GenPost tech posts?
+External calls to `GET /api/context` go through a **Two-Stage RAG Pipeline** ([`rag_architecture.md`](file:///c:/Users/HP/Documents/Projects/amnesia.io/rag_architecture.md)):
+1. **Cosine Distance Cutoff**: `pgvector` drops weak matches (`distance > 0.48`) instead of padding results with unrelated memories, and strips out old AI assistant replies.
+2. **Voice vs. Topic Separation**: A fast reranker separates always-on `voice_traits` (how you write) from `topic_facts` and `episodic_snippets` (facts relevant to the requested topic), discarding unrelated personal trivia.
 
-### What happens when the token cap runs out?
-If your conversation history and memories grow larger than the 800-token cap, the system prioritizes what to pack:
-1. The **Core Profile** and recent **Working Memory** are packed first.
-2. The remaining space is filled with **Episodic Memories** sorted by semantic relevance.
-3. The moment a memory snippet would push the total over the 800-token limit, the packing loop **stops immediately**. Unpacked memories are left out of the prompt.
-4. Over time, a background job **decays** memories that haven't been accessed in 14 days, permanently deleting them if their confidence score drops below `0.1` to prevent database bloat.
-
----
-
-## 🔍 4. Vector Search & Ranking
-
-### How does the system rank episodic memories?
-The system retrieves past memories using **Cosine Similarity/Distance** on vector embeddings:
-1. When you send a message, the backend calls the Google Gemini Embedding API (`gemini-embedding-2`) to get a **768-dimensional vector** representing the conceptual meaning of your message.
-2. The database computes the **Cosine Distance** between your message's vector and all your stored memories' vectors.
-3. If two topics are semantically similar (e.g., *"green tea"* and *"matcha"*), they point in a similar direction in the vector space, yielding a very low distance score.
-4. The database sorts these memories (closest match first) and returns the top results.
+### Do old memories ever get deleted?
+An hourly background job reduces the confidence of episodic memories that haven't been accessed in 14 days by `0.05`, and deletes them if confidence drops below `0.1` (or if a `ttl` expires). Your **Core Profile** is never deleted by this decay job.
 
 ---
 
 ## 🧪 5. Evaluation Harness
 
-### What is the "Evaluation & Simulation Harness"?
-It is an automated testing pipeline built to verify the memory architecture. 
-Instead of making you manually chat with the bot for days, clicking **"Run 5-Session Simulation"** automates a user journey of **5 sequential chat sessions** in a few seconds:
-* **Session 1**: Sets a baseline profile (name, job, hobbies).
-* **Session 2 & 3**: Introduces new details and **deliberate contradictions** (e.g., changing favorite programming languages or habits) to test if the backend correctly updates profile facts.
-* **Session 4 & 5**: Simulates time passing to trigger memory retrieval and decay.
-* **Score**: It calculates a final **Personalization Score (out of 10)** based on how successfully the system recalled facts and resolved profile conflicts.
+### How do I run the 5-session evaluation harness?
+The evaluation harness ([`evaluator.py`](file:///c:/Users/HP/Documents/Projects/amnesia.io/backend/app/evaluator.py)) has **no frontend UI**—it runs as a backend CLI/API test tool. Run it from the project root with:
+```bash
+python run_eval.py
+```
+It creates a temporary synthetic user (`Alex`), runs 5 simulated sessions (baseline, recall, Python-to-Go contradiction resolution, 20-day decay, and summary), and prints an accuracy score out of `10`.
