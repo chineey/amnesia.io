@@ -22,6 +22,8 @@ mock_memories: List[Dict[str, Any]] = []
 # without scanning the whole store.
 mock_users: Dict[str, Dict[str, Any]] = {}
 mock_users_by_email: Dict[str, str] = {}
+mock_threads: List[Dict[str, Any]] = []
+mock_list_items: List[Dict[str, Any]] = []
 
 from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
 
@@ -99,7 +101,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 async def init_db():
     global USE_MOCK_DB
-    from backend.app.models import User, CoreProfile, EpisodicMemory
+    from backend.app.models import User, CoreProfile, EpisodicMemory, JournalThread, UserListItem
     
     if USE_MOCK_DB or engine is None:
         logger.info("Bypassing database initialization: using in-memory Mock Database mode.")
@@ -291,3 +293,95 @@ def mock_decay_memories():
         surviving_memories.append(mem)
         
     mock_memories = surviving_memories
+
+def mock_delete_selected_memories(
+    user_id: uuid.UUID,
+    episodic_ids: List[str],
+    profile_items: List[Dict[str, str]],
+):
+    global mock_memories
+    id_set = set(episodic_ids)
+    if id_set:
+        mock_memories = [
+            m for m in mock_memories
+            if not (m["user_id"] == user_id and str(m["id"]) in id_set)
+        ]
+    if profile_items:
+        profile = mock_get_or_create_profile(user_id)
+        for section in ("facts", "preferences", "events"):
+            to_remove = {
+                item["content"]
+                for item in profile_items
+                if item.get("section") == section and item.get("content")
+            }
+            if to_remove:
+                profile[section] = [
+                    entry for entry in profile.get(section, [])
+                    if entry.get("content") not in to_remove
+                ]
+        mock_save_profile(user_id, profile)
+
+def mock_get_threads(user_id: uuid.UUID) -> List[Dict[str, Any]]:
+    rows = [t for t in mock_threads if t["user_id"] == user_id]
+    rows.sort(key=lambda x: x["updated_at"], reverse=True)
+    return rows
+
+def mock_create_thread(user_id: uuid.UUID, title: str = "A fresh page", thread_id: Optional[uuid.UUID] = None) -> Dict[str, Any]:
+    now = datetime.utcnow()
+    row = {
+        "id": thread_id or uuid.uuid4(),
+        "user_id": user_id,
+        "title": title,
+        "messages": [],
+        "created_at": now,
+        "updated_at": now,
+    }
+    mock_threads.append(row)
+    return row
+
+def mock_append_thread_turns(user_id: uuid.UUID, thread_id: uuid.UUID, user_msg: str, assistant_msg: str):
+    target = next((t for t in mock_threads if t["id"] == thread_id and t["user_id"] == user_id), None)
+    if not target:
+        target = mock_create_thread(user_id, title="A fresh page", thread_id=thread_id)
+    if not target["messages"] and user_msg.strip():
+        target["title"] = " ".join(user_msg.strip().split()[:7])
+    target["messages"].append({"id": str(uuid.uuid4()), "role": "user", "content": user_msg})
+    target["messages"].append({"id": str(uuid.uuid4()), "role": "assistant", "content": assistant_msg})
+    target["updated_at"] = datetime.utcnow()
+
+def mock_delete_thread(user_id: uuid.UUID, thread_id: uuid.UUID) -> bool:
+    global mock_threads
+    before = len(mock_threads)
+    mock_threads = [t for t in mock_threads if not (t["id"] == thread_id and t["user_id"] == user_id)]
+    return len(mock_threads) < before
+
+def mock_get_list_items(user_id: uuid.UUID) -> List[Dict[str, Any]]:
+    return [i for i in mock_list_items if i["user_id"] == user_id]
+
+def mock_add_list_item(user_id: uuid.UUID, list_type: str, text_val: str) -> Dict[str, Any]:
+    item = {
+        "id": uuid.uuid4(),
+        "user_id": user_id,
+        "list_type": list_type,
+        "text": text_val,
+        "done": False,
+        "created_at": datetime.utcnow(),
+    }
+    mock_list_items.append(item)
+    return item
+
+def mock_update_list_item(user_id: uuid.UUID, item_id: uuid.UUID, done: Optional[bool] = None, text_val: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    for item in mock_list_items:
+        if item["id"] == item_id and item["user_id"] == user_id:
+            if done is not None:
+                item["done"] = done
+            if text_val is not None:
+                item["text"] = text_val
+            return item
+    return None
+
+def mock_delete_list_item(user_id: uuid.UUID, item_id: uuid.UUID) -> bool:
+    global mock_list_items
+    before = len(mock_list_items)
+    mock_list_items = [i for i in mock_list_items if not (i["id"] == item_id and i["user_id"] == user_id)]
+    return len(mock_list_items) < before

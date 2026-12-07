@@ -35,78 +35,51 @@
   --font-mono: var(--font-mono);
   --color-accent-soft: var(--accent-soft);
   --color-success: var(--success);
+  --color-journal-ink: var(--journal-ink);
+  --color-journal-paper: var(--journal-paper);
+  --color-journal-ink-muted: var(--journal-ink-muted);
+  --color-journal-rose: var(--journal-rose);
+  --color-journal-green: var(--journal-green);
   --shadow-soft: var(--shadow-soft);
   --shadow-loud: var(--shadow-loud);
 }
 
-/* Default theme: mono (crisp white and charcoal with a single red accent). */
+/* Default theme: Journal — restrained raspberry and sage, grounded by cool grey. */
 :root,
-[data-theme="mono"] {
-  --radius: 0.375rem;
+[data-theme="journal"] {
+  --radius: 0.5rem;
   --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --background: oklch(0.985 0 0);
-  --foreground: oklch(0.18 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0 0);
-  --primary: oklch(0.22 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.95 0 0);
-  --secondary-foreground: oklch(0.22 0 0);
-  --muted: oklch(0.96 0 0);
-  --muted-foreground: oklch(0.5 0 0);
-  --accent: oklch(0.58 0.22 25);
-  --accent-foreground: oklch(0.99 0 0);
-  --accent-soft: oklch(0.94 0.025 25);
+  --background: oklch(0.975 0.005 320);
+  --foreground: oklch(0.25 0.015 320);
+  --card: oklch(0.997 0.002 320);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.56 0.16 352);
+  --primary-foreground: oklch(0.99 0.002 352);
+  --secondary: oklch(0.94 0.007 320);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.95 0.005 320);
+  --muted-foreground: oklch(0.51 0.012 320);
+  --accent: oklch(0.56 0.11 155);
+  --accent-foreground: oklch(0.99 0.005 155);
+  --accent-soft: oklch(0.945 0.03 155);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --success: oklch(0.55 0.12 155);
-  --border: oklch(0.89 0 0);
-  --input: oklch(0.89 0 0);
-  --ring: oklch(0.58 0.22 25);
-  --shadow-soft: none;
-  --shadow-loud: none;
-}
-
-/* Editorial palette: parchment, oxblood and cobalt. */
-[data-theme="folio"] {
-  --radius: 0.25rem;
-  --font-display: "Fraunces", Georgia, serif;
-  --background: oklch(0.95 0.025 80);
-  --foreground: oklch(0.28 0.06 20);
-  --card: oklch(0.985 0.015 80);
-  --card-foreground: oklch(0.28 0.06 20);
-  --popover: oklch(0.985 0.015 80);
-  --popover-foreground: oklch(0.28 0.06 20);
-  --primary: oklch(0.35 0.09 25);
-  --primary-foreground: oklch(0.97 0.02 80);
-  --secondary: oklch(0.9 0.03 50);
-  --secondary-foreground: oklch(0.35 0.09 25);
-  --muted: oklch(0.915 0.025 65);
-  --muted-foreground: oklch(0.5 0.045 35);
-  --accent: oklch(0.55 0.22 260);
-  --accent-foreground: oklch(0.98 0.01 260);
-  --accent-soft: oklch(0.92 0.04 260);
-  --success: oklch(0.55 0.12 155);
-  --border: oklch(0.83 0.035 60);
-  --input: oklch(0.83 0.035 60);
-  --ring: oklch(0.55 0.22 260);
-  --shadow-soft: 0 1px 0 oklch(0.35 0.09 25 / 8%), 0 8px 20px -16px oklch(0.35 0.09 25 / 35%);
-  --shadow-loud: 0 8px 24px -12px color-mix(in oklab, var(--accent) 45%, transparent);
-}
-
-[data-theme="folio"] h1,
-[data-theme="folio"] form h2 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-}
-
-@utility grid-paper {
-  background-image: radial-gradient(color-mix(in oklab, var(--foreground) 9%, transparent) 1px, transparent 1px);
-  background-size: 18px 18px;
+  --border: oklch(0.89 0.008 320);
+  --input: var(--border);
+  --ring: var(--primary);
+  --journal-ink: oklch(0.25 0.015 320);
+  --journal-paper: var(--card);
+  --journal-ink-muted: oklch(0.65 0.01 320);
+  --journal-rose: oklch(0.945 0.028 352);
+  --journal-green: oklch(0.47 0.105 155);
+  --journal-gloss: linear-gradient(135deg, oklch(0.59 0.15 352), oklch(0.51 0.15 350));
+  --journal-gloss-shadow: inset 0 1px 0 oklch(1 0 0 / 24%), 0 3px 10px -5px oklch(0.56 0.16 352 / 45%);
+  --shadow-soft: 0 1px 2px oklch(0.25 0.015 320 / 4%), 0 12px 32px -24px oklch(0.25 0.015 320 / 24%);
+  --shadow-loud: 0 8px 22px -14px oklch(0.56 0.16 352 / 45%);
 }
 
 @layer base {
@@ -119,5 +92,320 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+  }
+}
+
+.journal-grid {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--foreground) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--foreground) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in oklab, var(--card) 82%, transparent), color-mix(in oklab, var(--card) 82%, transparent));
+  background-size: 32px 32px, 32px 32px, 100% 100%;
+}
+
+.journal-prism {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  overflow: hidden;
+  color: var(--journal-ink);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 45%), 0 3px 10px oklch(0.56 0.16 352 / 12%);
+}
+
+.journal-prism::before {
+  position: absolute;
+  z-index: -1;
+  width: 160%;
+  aspect-ratio: 1;
+  content: "";
+  background: conic-gradient(from 30deg, var(--primary), oklch(0.82 0.025 320), var(--accent), oklch(0.82 0.025 320), var(--primary));
+  animation: journal-spin 14s linear infinite;
+}
+
+.journal-gloss {
+  position: relative;
+  overflow: hidden;
+  background: var(--journal-gloss);
+  box-shadow: var(--journal-gloss-shadow);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.journal-gloss::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, oklch(1 0 0 / 16%) 48%, transparent 66%);
+  transform: translateX(-120%);
+  transition: transform 450ms ease;
+}
+
+.journal-gloss:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-loud);
+}
+
+.journal-gloss:hover::after {
+  transform: translateX(120%);
+}
+
+.journal-gloss:active {
+  transform: translateY(0);
+}
+
+.journal-menu-button {
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.journal-menu-button:hover {
+  background: var(--secondary);
+  color: var(--primary);
+}
+
+.journal-gradient-text {
+  color: var(--primary);
+  background: linear-gradient(100deg, var(--primary) 15%, var(--journal-green) 95%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.journal-blob {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0.5;
+  filter: blur(28px);
+}
+
+.journal-blob-pink {
+  top: -12rem;
+  right: -8rem;
+  width: 30rem;
+  height: 24rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in oklab, var(--primary) 11%, transparent), transparent 68%);
+}
+
+.journal-blob-green {
+  bottom: -13rem;
+  left: -10rem;
+  width: 30rem;
+  height: 24rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in oklab, var(--accent) 10%, transparent), transparent 68%);
+}
+
+.journal-enter {
+  animation: journal-enter 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.journal-drawer {
+  animation: journal-drawer 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.journal-backdrop {
+  animation: journal-fade 220ms ease both;
+}
+
+.journal-list-panel {
+  border-radius: var(--radius);
+  transform-origin: top right;
+  animation: journal-panel 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.journal-list-item {
+  animation: journal-enter 240ms ease both;
+}
+
+.journal-history-item {
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.journal-history-item:hover {
+  transform: translateX(2px);
+}
+
+.journal-history-item.is-active {
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+
+.journal-prompt {
+  min-height: 8.25rem;
+  border-radius: var(--radius);
+  opacity: 0;
+  animation: journal-prompt-in 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.journal-prompt::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  content: "";
+  background: var(--prompt-accent);
+  opacity: 0.65;
+}
+
+.journal-prompt:hover {
+  z-index: 1;
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, var(--prompt-accent) 35%, var(--border));
+  box-shadow: var(--shadow-soft);
+}
+
+.journal-prompt-pink {
+  background: color-mix(in oklab, var(--journal-rose) 65%, var(--card));
+  --prompt-accent: var(--primary);
+}
+
+.journal-prompt-green {
+  background: color-mix(in oklab, var(--accent-soft) 65%, var(--card));
+  --prompt-accent: var(--journal-green);
+}
+
+.journal-prompt-grey {
+  background: color-mix(in oklab, var(--secondary) 65%, var(--card));
+  --prompt-accent: var(--muted-foreground);
+}
+
+.journal-message {
+  transform-origin: bottom left;
+  animation: journal-message 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.journal-user-bubble,
+.journal-ai-bubble {
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--journal-ink) 4%, transparent);
+}
+
+.journal-user-bubble {
+  color: var(--foreground);
+  background: var(--journal-rose);
+  border-color: color-mix(in oklab, var(--primary) 18%, var(--border));
+  border-right: 2px solid var(--primary);
+}
+
+.journal-ai-bubble {
+  background: color-mix(in oklab, var(--card) 97%, transparent);
+  border-left: 2px solid color-mix(in oklab, var(--accent) 65%, var(--border));
+  backdrop-filter: blur(8px);
+}
+
+.journal-assistant-mark {
+  color: var(--journal-green);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in oklab, var(--accent) 18%, var(--border));
+}
+
+.journal-composer {
+  border-radius: var(--radius);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.journal-composer:focus-within {
+  border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 8%, transparent), var(--shadow-soft);
+}
+
+.journal-typing-dot {
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 999px;
+  background: var(--primary);
+  animation: journal-typing 1s ease-in-out infinite;
+}
+
+.journal-typing-dot:nth-child(2) {
+  background: var(--journal-ink-muted);
+  animation-delay: 140ms;
+}
+
+.journal-typing-dot:nth-child(3) {
+  background: var(--journal-green);
+  animation-delay: 280ms;
+}
+
+.journal-live-dot {
+  box-shadow: 0 0 0 0 var(--journal-green);
+  animation: journal-pulse 2.4s ease-out infinite;
+}
+
+@keyframes journal-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes journal-prompt-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes journal-message {
+  from { opacity: 0; transform: translateY(6px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes journal-drawer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes journal-panel {
+  from { opacity: 0; transform: translateY(-5px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes journal-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes journal-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes journal-typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+
+@keyframes journal-pulse {
+  70% { box-shadow: 0 0 0 5px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journal-prism::before,
+  .journal-enter,
+  .journal-drawer,
+  .journal-backdrop,
+  .journal-list-panel,
+  .journal-list-item,
+  .journal-prompt,
+  .journal-message,
+  .journal-typing-dot,
+  .journal-live-dot {
+    animation: none;
+  }
+  .journal-prompt { opacity: 1; }
+  .journal-gloss,
+  .journal-menu-button,
+  .journal-history-item,
+  .journal-prompt,
+  .journal-composer {
+    transition: none;
+  }
+  .journal-gloss:hover,
+  .journal-gloss:active,
+  .journal-history-item:hover,
+  .journal-prompt:hover {
+    transform: none;
   }
 }

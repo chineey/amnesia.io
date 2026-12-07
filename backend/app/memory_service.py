@@ -8,7 +8,7 @@ import numpy as np
 from sqlalchemy import select, update, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.config import settings
-from backend.app.models import User, CoreProfile, EpisodicMemory
+from backend.app.models import User, CoreProfile, EpisodicMemory, UserListItem
 from backend.app.redis_client import get_session_history
 from backend.app.gemini_client import (
     get_embedding,
@@ -22,6 +22,7 @@ from backend.app.database import (
     mock_query_memories,
     mock_save_profile,
     mock_add_memory,
+    mock_get_list_items,
 )
 
 logger = logging.getLogger("amnesia.memory")
@@ -92,18 +93,54 @@ def count_tokens(text: str) -> int:
         return 0
     return (len(text) + 3) // 4
 
-def assemble_system_prompt(profile_str: str, episodic_chunks: List[str]) -> str:
+async def _get_user_lists_summary(user_id: uuid.UUID, db: Optional[AsyncSession]) -> str:
     """
-    Assembles the system prompt containing core profile and episodic context.
+    Fetches the user's To-do and Bucket list items and formats a compact summary
+    so Amnesia's journal assistant can reference their current tasks and ambitions.
+    """
+    if is_mock_db():
+        rows = mock_get_list_items(user_id)
+        todos = [r for r in rows if r.get("list_type") == "todo"]
+        buckets = [r for r in rows if r.get("list_type") == "bucket"]
+    else:
+        stmt = (
+            select(UserListItem)
+            .where(UserListItem.user_id == user_id)
+            .order_by(UserListItem.created_at.asc())
+        )
+        res = await db.execute(stmt)
+        rows = res.scalars().all()
+        todos = [{"text": r.text, "done": r.done} for r in rows if r.list_type == "todo"]
+        buckets = [{"text": r.text, "done": r.done} for r in rows if r.list_type == "bucket"]
+
+    parts = []
+    if todos:
+        lines = [f"  - [{'x' if t['done'] else ' '}] {t['text']}" for t in todos[:15]]
+        parts.append("To-do list:\n" + "\n".join(lines))
+    if buckets:
+        lines = [f"  - [{'x' if b['done'] else ' '}] {b['text']}" for b in buckets[:15]]
+        parts.append("Bucket list:\n" + "\n".join(lines))
+    return "\n".join(parts)
+
+def assemble_system_prompt(profile_str: str, episodic_chunks: List[str], lists_summary: str = "") -> str:
+    """
+    Assembles the system prompt containing core profile, user lists, and episodic context.
     """
     prompt = (
-        "You are amnesia.io, a highly personalized AI chat assistant.\n"
-        "Your goal is to build a living model of the user, session by session, "
-        "and use that model to tailor your responses perfectly to their style, preferences, and background.\n\n"
+        "You are amnesia.io, a warm, thoughtful personal AI journal and memory assistant.\n"
+        "Your goal is to help the user reflect, track what matters, and build a living model of them "
+        "session by session, tailoring your responses to their style, preferences, and background.\n\n"
         "=== CORE USER PROFILE ===\n"
         "The following is structured, verified knowledge about the user. Always respect this:\n"
         f"{profile_str}\n\n"
     )
+
+    if lists_summary:
+        prompt += (
+            "=== USER TO-DO & BUCKET LIST ===\n"
+            "The user tracks these tasks and ambitions in their journal:\n"
+            f"{lists_summary}\n\n"
+        )
     
     if episodic_chunks:
         prompt += (
@@ -118,7 +155,8 @@ def assemble_system_prompt(profile_str: str, episodic_chunks: List[str]) -> str:
         "Instructions:\n"
         "1. Prioritize facts and preferences defined in the CORE USER PROFILE.\n"
         "2. If there are contradictions between old episodic memories and the Core Profile, follow the Core Profile.\n"
-        "3. Keep your answers brief, engaging, and personalized."
+        "3. Reference their To-do or Bucket list only when relevant to what they're saying.\n"
+        "4. Keep your answers warm, concise, grounded, and personalized."
     )
     
     return prompt
@@ -194,7 +232,8 @@ async def retrieve_context(
             effective_working_tokens = min(working_tokens, WORKING_MEMORY_RESERVE)
             remaining_budget = TOTAL_CAP - profile_tokens - effective_working_tokens
             
-        system_prompt = assemble_system_prompt(profile_str, selected_episodes)
+        lists_summary = await _get_user_lists_summary(user_id, None)
+        system_prompt = assemble_system_prompt(profile_str, selected_episodes, lists_summary=lists_summary)
         
         token_stats = {
             "total_cap": TOTAL_CAP,
@@ -273,7 +312,8 @@ async def retrieve_context(
         await db.execute(update_stmt)
         
     # 6. Assemble the System Prompt
-    system_prompt = assemble_system_prompt(profile_str, selected_episodes)
+    lists_summary = await _get_user_lists_summary(user_id, db)
+    system_prompt = assemble_system_prompt(profile_str, selected_episodes, lists_summary=lists_summary)
     
     # Generate stats for memory inspector UI
     token_stats = {

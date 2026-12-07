@@ -22,7 +22,9 @@ from backend.app.scheduler import start_scheduler, shutdown_scheduler
 from backend.app.models import EpisodicMemory, CoreProfile, User
 from backend.app.evaluator import run_evaluation_sequence
 from backend.app.auth import get_current_user_id
-from backend.app import auth_routes, integration_routes
+from backend.app import auth_routes, integration_routes, journal_routes
+from backend.app.journal_routes import persist_thread_turn
+from backend.app.database import AsyncSessionLocal, mock_delete_selected_memories
 
 # Configure logging
 logging.basicConfig(
@@ -62,6 +64,7 @@ app.add_middleware(
 
 app.include_router(auth_routes.router)
 app.include_router(integration_routes.router)
+app.include_router(journal_routes.router)
 
 class ChatRequest(BaseModel):
     session_id: uuid.UUID
@@ -69,6 +72,14 @@ class ChatRequest(BaseModel):
 
 class EndSessionRequest(BaseModel):
     session_id: uuid.UUID
+
+class ProfileItemSelector(BaseModel):
+    section: str  # "facts" | "preferences" | "events"
+    content: str
+
+class DeleteSelectedMemoriesRequest(BaseModel):
+    episodic_ids: list[str] = []
+    profile_items: list[ProfileItemSelector] = []
 
 @app.get("/api/health")
 async def health_check():
@@ -166,6 +177,64 @@ async def clear_all_memories(user_id: uuid.UUID = Depends(get_current_user_id), 
         logger.error(f"Failed to clear memories: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.post("/api/memories/delete-selected")
+async def delete_selected_memories(
+    request: DeleteSelectedMemoriesRequest,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Deletes specific episodic memory rows and/or Core Profile entries selected by the user.
+    """
+    try:
+        profile_items_dicts = [p.model_dump() for p in request.profile_items]
+        if is_mock_db():
+            mock_delete_selected_memories(user_id, request.episodic_ids, profile_items_dicts)
+            return {"status": "success"}
+
+        if request.episodic_ids:
+            valid_uuids = []
+            for raw_id in request.episodic_ids:
+                try:
+                    valid_uuids.append(uuid.UUID(raw_id))
+                except ValueError:
+                    continue
+            if valid_uuids:
+                await db.execute(
+                    delete(EpisodicMemory).where(
+                        EpisodicMemory.user_id == user_id,
+                        EpisodicMemory.id.in_(valid_uuids),
+                    )
+                )
+
+        if profile_items_dicts:
+            profile_res = await db.execute(select(CoreProfile).where(CoreProfile.user_id == user_id))
+            core_profile = profile_res.scalar_one_or_none()
+            if core_profile and isinstance(core_profile.profile, dict):
+                updated = {
+                    "facts": list(core_profile.profile.get("facts", [])),
+                    "preferences": list(core_profile.profile.get("preferences", [])),
+                    "events": list(core_profile.profile.get("events", [])),
+                }
+                for section in ("facts", "preferences", "events"):
+                    to_remove = {
+                        item["content"]
+                        for item in profile_items_dicts
+                        if item.get("section") == section and item.get("content")
+                    }
+                    if to_remove:
+                        updated[section] = [
+                            entry for entry in updated[section]
+                            if entry.get("content") not in to_remove
+                        ]
+                core_profile.profile = updated
+
+        await db.commit()
+        return {"status": "success"}
+    except Exception as e:
+        logger.error(f"Failed to delete selected memories: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @app.post("/api/session/end")
 async def end_session(
     request: EndSessionRequest,
@@ -242,6 +311,16 @@ async def chat_stream(
                 session_id=str(request.session_id),
                 turns=[("user", request.message), ("assistant", full_response)]
             )
+
+            # A2. Persist the exchange into JournalThread so multi-thread history survives reloads
+            try:
+                if is_mock_db():
+                    await persist_thread_turn(user_id, request.session_id, request.message, full_response, None)
+                else:
+                    async with AsyncSessionLocal() as thread_db:
+                        await persist_thread_turn(user_id, request.session_id, request.message, full_response, thread_db)
+            except Exception as thread_err:
+                logger.warning(f"Failed to persist journal thread turn: {thread_err}")
             
             # B. Launch Path A as background task to embed the raw turn and save it to episodic_memories
             background_tasks.add_task(
